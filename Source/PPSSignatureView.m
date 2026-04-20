@@ -108,6 +108,9 @@ static PPSSignaturePoint ViewPointToGL(CGPoint viewPoint, CGRect bounds, GLKVect
     CGPoint previousMidPoint;
     PPSSignaturePoint previousVertex;
     PPSSignaturePoint currentVelocity;
+
+    // Custom stroke width multiplier
+    CGFloat customStrokeWidth;
 }
 
 @end
@@ -130,7 +133,10 @@ static PPSSignaturePoint ViewPointToGL(CGPoint viewPoint, CGRect bounds, GLKVect
         
         // Turn on antialiasing
         self.drawableMultisample = GLKViewDrawableMultisample4X;
-        
+
+        // Initialize custom stroke width (1.0 = use defaults)
+        customStrokeWidth = 1.0;
+
         [self setupGL];
         
         // Capture touches
@@ -293,7 +299,7 @@ static PPSSignaturePoint ViewPointToGL(CGPoint viewPoint, CGRect bounds, GLKVect
     float normalizedVelocity = (clampedVelocityMagnitude - VELOCITY_CLAMP_MIN) / (VELOCITY_CLAMP_MAX - VELOCITY_CLAMP_MIN);
     
     float lowPassFilterAlpha = STROKE_WIDTH_SMOOTHING;
-    float newThickness = (STROKE_WIDTH_MAX - STROKE_WIDTH_MIN) * (1 - normalizedVelocity) + STROKE_WIDTH_MIN;
+    float newThickness = ((STROKE_WIDTH_MAX - STROKE_WIDTH_MIN) * (1 - normalizedVelocity) + STROKE_WIDTH_MIN) * customStrokeWidth;
     penThickness = penThickness * lowPassFilterAlpha + newThickness * (1 - lowPassFilterAlpha);
     
     if ([p state] == UIGestureRecognizerStateBegan) {
@@ -363,6 +369,13 @@ static PPSSignaturePoint ViewPointToGL(CGPoint viewPoint, CGRect bounds, GLKVect
 - (void)setStrokeColor:(UIColor *)strokeColor {
     _strokeColor = strokeColor;
     [self updateStrokeColor];
+}
+
+- (void)setStrokeWidth:(CGFloat)width {
+    if (width > 0) {
+        customStrokeWidth = width;
+        _strokeWidth = width;
+    }
 }
 
 
